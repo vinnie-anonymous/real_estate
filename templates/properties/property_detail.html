@@ -1,0 +1,204 @@
+<!-- templates/properties/property_detail.html -->
+{% extends 'base.html' %}
+{% load static %}
+
+{% block title %}{{ property.title }} - RealEstate{% endblock %}
+
+{% block content %}
+<div class="container py-4">
+    <!-- Property Header -->
+    <div class="row mb-4">
+        <div class="col-md-8">
+            <h1>{{ property.title }}</h1>
+            <p class="text-muted">
+                <i class="fas fa-map-marker-alt"></i> {{ property.address }}, {{ property.city }}
+            </p>
+        </div>
+        <div class="col-md-4 text-end">
+            <h2 class="text-primary">${{ property.price }}</h2>
+            <span class="badge {% if property.property_type == 'sale' %}bg-success{% else %}bg-info{% endif %} fs-6">
+                {{ property.get_property_type_display }}
+            </span>
+            {% if property.is_featured %}
+                <span class="badge bg-warning text-dark fs-6">Featured</span>
+            {% endif %}
+        </div>
+    </div>
+
+    <!-- Image Gallery -->
+    <div class="row mb-4">
+        <div class="col-lg-8 mx-auto">
+            <div class="gallery">
+                <div id="propertyGallery" class="carousel slide" data-bs-ride="carousel">
+                    <div class="carousel-inner">
+                        {% for image in images %}
+                            <div class="carousel-item {% if forloop.first %}active{% endif %}">
+                                <img src="{{ image.image.url }}" class="d-block w-100" alt="{{ image.caption|default:property.title }}" style="max-height: 500px; object-fit: cover;">
+                                {% if image.caption %}
+                                    <div class="carousel-caption d-none d-md-block">
+                                        <p class="bg-dark bg-opacity-50 p-2 rounded">{{ image.caption }}</p>
+                                    </div>
+                                {% endif %}
+                            </div>
+                        {% empty %}
+                            <div class="carousel-item active">
+                                <img src="{% static 'images/placeholder.jpg' %}" class="d-block w-100" alt="No image" style="max-height: 500px; object-fit: cover;">
+                            </div>
+                        {% endfor %}
+                    </div>
+                    {% if images|length > 1 %}
+                        <button class="carousel-control-prev" type="button" data-bs-target="#propertyGallery" data-bs-slide="prev">
+                            <span class="carousel-control-prev-icon" aria-hidden="true"></span>
+                            <span class="visually-hidden">Previous</span>
+                        </button>
+                        <button class="carousel-control-next" type="button" data-bs-target="#propertyGallery" data-bs-slide="next">
+                            <span class="carousel-control-next-icon" aria-hidden="true"></span>
+                            <span class="visually-hidden">Next</span>
+                        </button>
+                    {% endif %}
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Property Details -->
+    <div class="row">
+        <div class="col-lg-8">
+            <div class="card mb-4">
+                <div class="card-body">
+                    <h5 class="card-title">Property Details</h5>
+                    <div class="row">
+                        <div class="col-md-6">
+                            <p><i class="fas fa-bed"></i> <strong>Bedrooms:</strong> {{ property.bedrooms }}</p>
+                            <p><i class="fas fa-bath"></i> <strong>Bathrooms:</strong> {{ property.bathrooms }}</p>
+                            <p><i class="fas fa-ruler-square"></i> <strong>Square Feet:</strong> {{ property.square_feet }} sqft</p>
+                        </div>
+                        <div class="col-md-6">
+                            <p><i class="fas fa-building"></i> <strong>Type:</strong> {{ property.get_property_type_display }}</p>
+                            <p><i class="fas fa-calendar"></i> <strong>Listed:</strong> {{ property.created_at|date:"M d, Y" }}</p>
+                            <p><i class="fas fa-eye"></i> <strong>Views:</strong> {{ property.views }}</p>
+                        </div>
+                    </div>
+                    <hr>
+                    <h6>Description</h6>
+                    <p>{{ property.description }}</p>
+                </div>
+            </div>
+
+            <!-- Agent Section -->
+            <div class="card mb-4">
+                <div class="card-body">
+                    <h5 class="card-title">Agent Information</h5>
+                    <div class="d-flex align-items-start">
+                        {% if property.agent.photo %}
+                            <img src="{{ property.agent.photo.url }}" alt="{{ property.agent.name }}" class="rounded-circle me-3" style="width: 80px; height: 80px; object-fit: cover;">
+                        {% else %}
+                            <div class="rounded-circle bg-secondary d-flex align-items-center justify-content-center me-3" style="width: 80px; height: 80px;">
+                                <i class="fas fa-user fa-2x text-white"></i>
+                            </div>
+                        {% endif %}
+                        <div>
+                            <h6>{{ property.agent.name }}</h6>
+                            <p><i class="fas fa-envelope"></i> {{ property.agent.email }}</p>
+                            <p><i class="fas fa-phone"></i> {{ property.agent.phone }}</p>
+                            <p>{{ property.agent.bio }}</p>
+                            <a href="{% url 'properties:agent_detail' property.agent.pk %}" class="btn btn-outline-primary btn-sm">
+                                View All Listings
+                            </a>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- Sidebar -->
+        <div class="col-lg-4">
+            <!-- Favorites -->
+            <div class="card mb-4">
+                <div class="card-body text-center">
+                    {% if user.is_authenticated %}
+                        <form method="post" action="{% url 'properties:toggle_favorite' %}" id="favoriteForm">
+                            {% csrf_token %}
+                            <input type="hidden" name="property_id" value="{{ property.id }}">
+                            <button type="submit" class="btn btn-outline-danger w-100" id="favoriteBtn">
+                                <i class="fas fa-heart {% if is_favorited %}text-danger{% else %}text-muted{% endif %}"></i>
+                                {% if is_favorited %}Favorited{% else %}Add to Favorites{% endif %}
+                            </button>
+                        </form>
+                    {% else %}
+                        <a href="{% url 'login' %}" class="btn btn-outline-primary w-100">
+                            <i class="fas fa-heart"></i> Login to Favorite
+                        </a>
+                    {% endif %}
+                </div>
+            </div>
+
+            <!-- Inquiry Form -->
+            <div class="card">
+                <div class="card-body">
+                    <h5 class="card-title">Inquiry Form</h5>
+                    <form method="post">
+                        {% csrf_token %}
+                        {{ inquiry_form.as_p }}
+                        <button type="submit" class="btn btn-primary w-100">
+                            <i class="fas fa-paper-plane"></i> Send Inquiry
+                        </button>
+                    </form>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Similar Properties -->
+    {% if similar_properties %}
+        <h4 class="mt-5">Similar Properties</h4>
+        <div class="row g-4">
+            {% for property in similar_properties %}
+                <div class="col-md-3">
+                    <div class="card h-100">
+                        <img src="{{ property.get_main_image }}" class="card-img-top" alt="{{ property.title }}" style="height: 150px; object-fit: cover;">
+                        <div class="card-body">
+                            <h6 class="card-title">{{ property.title }}</h6>
+                            <p class="card-text text-primary">${{ property.price }}</p>
+                            <a href="{% url 'properties:property_detail' property.pk %}" class="btn btn-outline-primary btn-sm">View</a>
+                        </div>
+                    </div>
+                </div>
+            {% endfor %}
+        </div>
+    {% endif %}
+</div>
+
+{% block extra_js %}
+<script>
+document.addEventListener('DOMContentLoaded', function() {
+    const favoriteForm = document.getElementById('favoriteForm');
+    if (favoriteForm) {
+        favoriteForm.addEventListener('submit', function(e) {
+            e.preventDefault();
+            const formData = new FormData(this);
+            fetch('{% url "properties:toggle_favorite" %}', {
+                method: 'POST',
+                body: formData,
+                headers: {
+                    'X-CSRFToken': formData.get('csrfmiddlewaretoken')
+                }
+            })
+            .then(response => response.json())
+            .then(data => {
+                if (data.status === 'added') {
+                    document.querySelector('#favoriteBtn i').classList.add('text-danger');
+                    document.querySelector('#favoriteBtn i').classList.remove('text-muted');
+                    document.querySelector('#favoriteBtn').innerHTML = '<i class="fas fa-heart text-danger"></i> Favorited';
+                } else if (data.status === 'removed') {
+                    document.querySelector('#favoriteBtn i').classList.remove('text-danger');
+                    document.querySelector('#favoriteBtn i').classList.add('text-muted');
+                    document.querySelector('#favoriteBtn').innerHTML = '<i class="fas fa-heart text-muted"></i> Add to Favorites';
+                }
+            });
+        });
+    }
+});
+</script>
+{% endblock %}
+{% endblock %}
